@@ -136,19 +136,62 @@ for(let i=0;i<relicPositions.length;i++){
  sigils.push({g,shard,point,ring,x,z,found:false,index:i});
 }
 
-// A tall, rag-wrapped watcher. Its approach is deliberately slow until it is noticed.
+// The Hollow: a tall, jointed, elongated watcher with torn cloth and a malformed skull.
 const enemy=new THREE.Group();world.add(enemy);enemy.position.set(5,0,-29);enemy.rotation.y=Math.PI;
-const cloak=addMesh(new THREE.ConeGeometry(.72,2.4,7,2),mat(0x272b2c,.98),enemy,[0,1.23,0]);cloak.scale.set(1,1,.75);
-addMesh(new THREE.SphereGeometry(.31,10,8),mat(0x77736a,.95),enemy,[0,2.68,-.03]);
-const hood=addMesh(new THREE.SphereGeometry(.39,10,8),mat(0x25292a),enemy,[0,2.77,.04]);hood.scale.set(1,.7,.9);
-const face=addMesh(new THREE.BoxGeometry(.23,.25,.08),mat(0xaaa493,.95),enemy,[0,2.67,-.29]);
-for(const x of [-.11,.11])addMesh(new THREE.SphereGeometry(.045,6,6),mat(0xd98b5f,.2,0,{emissive:0xb4341d,emissiveIntensity:2}),enemy,[x,2.72,-.34]);
-for(const x of [-.53,.53]){const arm=addMesh(new THREE.CylinderGeometry(.11,.18,1.35,7),mat(0x343839),enemy,[x,1.72,-.02]);arm.rotation.z=x*.4;addMesh(new THREE.SphereGeometry(.16,7,6),mat(0x77736a),enemy,[x*1.22,1.03,-.05]);}
+const enemySkin=mat(0x70685d,.72,0,{roughness:.72});
+const enemyCloth=mat(0x202425,.98);const enemyCloth2=mat(0x15191a,.98);
+
+const torso=addMesh(new THREE.CapsuleGeometry(.52,1.35,5,8),enemyCloth,enemy,[0,1.76,0]);torso.scale.set(1.05,.95,.58);torso.rotation.z=.035;
+const chest=addMesh(new THREE.CylinderGeometry(.58,.42,.28,8),enemyCloth2,enemy,[0,2.2,-.02]);chest.rotation.x=.12;
+const pelvis=addMesh(new THREE.CylinderGeometry(.48,.62,.52,7),enemyCloth,enemy,[0,.92,0]);pelvis.scale.z=.72;
+
+// Thin, almost insect-like legs with knees that bend while it walks.
+const enemyLegs={};
+for(const side of [-1,1]){
+ const hip=new THREE.Group();hip.position.set(side*.34,1.02,0);enemy.add(hip);
+ const thigh=addMesh(new THREE.CapsuleGeometry(.12,.82,4,7),enemyCloth2,hip,[0,-.48,0]);thigh.rotation.z=side*.05;
+ const knee=new THREE.Group();knee.position.set(side*.03,-.92,0);hip.add(knee);
+ const shin=addMesh(new THREE.CapsuleGeometry(.105,.72,4,7),enemySkin,knee,[0,-.42,0]);
+ const foot=addMesh(new THREE.BoxGeometry(.24,.16,.62),enemySkin,knee,[0,-.82,-.16]);foot.rotation.x=-.08;
+ enemyLegs[side===-1?'left':'right']={hip,knee,thigh,shin,foot};
+}
+
+// Long arms, elbows, hanging fingers, and ragged sleeves.
+const enemyArms={};
+for(const side of [-1,1]){
+ const shoulder=new THREE.Group();shoulder.position.set(side*.7,2.12,-.02);enemy.add(shoulder);
+ const upper=addMesh(new THREE.CapsuleGeometry(.16,1.18,4,8),enemyCloth,shoulder,[side*.08,-.68,0]);upper.rotation.z=side*.52;
+ const elbow=new THREE.Group();elbow.position.set(side*.44,-1.18,0);shoulder.add(elbow);
+ const forearm=addMesh(new THREE.CapsuleGeometry(.11,1.12,4,7),enemySkin,elbow,[side*.08,-.55,0]);forearm.rotation.z=side*-.18;
+ const hand=addMesh(new THREE.SphereGeometry(.19,8,6),enemySkin,elbow,[side*.14,-1.15,-.02]);hand.scale.set(.7,1.15,.55);
+ for(let finger=0;finger<4;finger++){
+  const f=addMesh(new THREE.CapsuleGeometry(.025,.48,3,5),enemySkin,elbow,[side*.14+(finger-1.5)*.09,-1.48,-.04]);f.rotation.z=(finger-1.5)*.09;
+ }
+ enemyArms[side===-1?'left':'right']={shoulder,elbow,upper,forearm,hand};
+}
+
+// Barely human head: pulled skin, recessed sockets, mouth slit, and a leaning hood.
+const neck=addMesh(new THREE.CapsuleGeometry(.22,.38,4,7),enemySkin,enemy,[0,2.55,-.02]);neck.rotation.z=.12;
+const head=addMesh(new THREE.SphereGeometry(.34,12,9),enemySkin,enemy,[0,2.98,-.04]);head.scale.set(.82,1.16,.75);head.rotation.z=-.12;
+const hood=addMesh(new THREE.ConeGeometry(.54,1.12,8,3),enemyCloth2,enemy,[0,3.15,.02]);hood.rotation.x=-.12;hood.scale.set(1.05,.95,.82);
+const face=addMesh(new THREE.SphereGeometry(.29,10,7),mat(0x8d8777,.86),enemy,[0,2.96,-.28]);face.scale.set(.72,.88,.45);
+for(const x of [-.115,.115]){
+ addMesh(new THREE.SphereGeometry(.065,7,5),mat(0x090a09,.4),enemy,[x,3.01,-.46]);
+ addMesh(new THREE.SphereGeometry(.018,6,6),mat(0xe5673d,.2,0,{emissive:0xff3512,emissiveIntensity:4}),enemy,[x,3.01,-.52]);
+}
+const mouth=addMesh(new THREE.BoxGeometry(.22,.055,.025),mat(0x090909,.4),enemy,[0,2.82,-.49]);mouth.rotation.z=.06;
+for(let i=-2;i<=2;i++)addMesh(new THREE.CapsuleGeometry(.012,.09,3,4),mat(0xb7af9d,.7),enemy,[i*.035,2.79,-.52]).rotation.z=(i%2)*.12;
+
+// Trailing cloth strips make its silhouette ragged rather than humanoid.
+for(let i=0;i<7;i++){
+ const strip=addMesh(new THREE.BoxGeometry(.08,.9+Math.random()*1.15,.025),i%2?enemyCloth:enemyCloth2,enemy,[-.48+i*.16,.88+(i%2)*.12,.22]);strip.rotation.z=(i-3)*.055;
+}
 const enemyLight=new THREE.PointLight(0x9b4432,.5,5);enemyLight.position.y=2;enemy.add(enemyLight);
 const enemyStart=new THREE.Vector3(5,0,-29);
 
 let yaw=0,pitch=0,started=false,paused=false,ended=false,foundCount=0,threat=0,health=3,time=0,voiceReady=false;
-const velocity=new THREE.Vector3(), moveInput={x:0,y:0};let activeTarget=null,subtitleTimer=0,lastLine=-1,enemyAwake=false,lastAttack=0;
+const lookSettings={mouse:0.00155,drag:0.0028,touch:0.0028};
+const velocity=new THREE.Vector3(), moveInput={x:0,y:0};let activeTarget=null,subtitleTimer=0,lastLine=-1,enemyAwake=false,lastAttack=0,jumpScareUntil=0,jumpScareUsed=false;
 const subtitles=[
  ['Mara','If you can hear this... don’t follow the bells.'],
  ['Mara','Three marks. The chapel door. That’s all that matters.'],
@@ -170,13 +213,21 @@ function updateHud(){$('sigil-count').innerHTML=`<b>${foundCount}</b> <i>/ 3</i>
 
 function setEnded(won){ended=true;started=false;paused=false;if(document.pointerLockElement)document.exitPointerLock();$('hud').classList.add('hidden');$('end-title').textContent=won?'DAWN':'TAKEN';$('end-copy').textContent=won?'The bell rings once. The pines let go of the road. Somewhere behind you, a voice finally goes quiet.':'The snow swallows the lantern. The village keeps what it is given.';$('end-screen').classList.add('visible');if(won)line(subtitles[4][1]);}
 
+function triggerJumpScare(){
+ if(jumpScareUsed||ended)return;
+ jumpScareUsed=true;jumpScareUntil=time+.72;
+ $('game-shell').classList.add('jump-scare');
+ sound(38,.72,'sawtooth',.34);sound(920,.18,'square',.12);
+ setTimeout(()=>{$('game-shell').classList.remove('jump-scare')},720);
+}
+
 // Mouse, touch drag, keyboard, and optional phone motion share the same look axes.
 const keys={};window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE'||e.code==='Space')interact();if(e.code==='Escape'&&started)paused?resumeGame():pauseGame();});window.addEventListener('keyup',e=>keys[e.code]=false);
 let dragging=false,lastX=0,lastY=0;
 canvas.addEventListener('click',()=>{if(started&&!paused&&innerWidth>700&&canvas.requestPointerLock)canvas.requestPointerLock();});
-document.addEventListener('mousemove',e=>{if(!started||paused)return;if(document.pointerLockElement===canvas){yaw-=e.movementX*.0022;pitch-=e.movementY*.0019;pitch=THREE.MathUtils.clamp(pitch,-1.25,1.15)}});
+document.addEventListener('mousemove',e=>{if(!started||paused)return;if(document.pointerLockElement===canvas){yaw-=e.movementX*lookSettings.mouse;pitch-=e.movementY*lookSettings.mouse*.92;pitch=THREE.MathUtils.clamp(pitch,-1.25,1.15)}});
 function dragStart(e){if(!started||paused)return;if(e.target.closest('#mobile-controls,#pause-button'))return;dragging=true;lastX=e.clientX;lastY=e.clientY;}
-function dragMove(e){if(!dragging||!started||paused)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.25,1.15)}
+function dragMove(e){if(!dragging||!started||paused)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*lookSettings.drag;pitch=THREE.MathUtils.clamp(pitch-dy*lookSettings.touch,-1.25,1.15)}
 function dragEnd(){dragging=false;}
 canvas.addEventListener('pointerdown',dragStart);window.addEventListener('pointermove',dragMove);window.addEventListener('pointerup',dragEnd);
 let motionEnabled=false,baseAlpha=null,baseBeta=null;
@@ -214,7 +265,23 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.04,(now-last
   sigils.forEach(s=>{if(!s.found){s.shard.rotation.y+=dt*.65;s.shard.position.y=1.15+Math.sin(time*1.8+s.index)*.12;s.point.intensity=1.4+Math.sin(time*2.7+s.index)*.38;}});
   const p=camera.position;let closest=99;for(const s of sigils)if(!s.found)closest=Math.min(closest,Math.hypot(p.x-s.x,p.z-s.z));
   const ed=Math.hypot(p.x-enemy.position.x,p.z-enemy.position.z);if(enemyAwake){const to=new THREE.Vector3(p.x-enemy.position.x,0,p.z-enemy.position.z);const dist=to.length();to.normalize();const moveSpeed=dist<15?1.12:0.43;enemy.position.x+=to.x*moveSpeed*dt;enemy.position.z+=to.z*moveSpeed*dt;enemy.rotation.y=Math.atan2(to.x,to.z)+Math.PI;enemy.position.y=Math.sin(time*3)*.035;
-   threat=THREE.MathUtils.clamp(1-(dist-2)/18,0,1);if(dist<1.45&&time-lastAttack>2.2){health--;lastAttack=time;updateHud();sound(54,.38,'sawtooth',.15);toast('THE WATCHER FOUND YOU');camera.position.add(new THREE.Vector3((Math.random()-.5)*.5,.06,(Math.random()-.5)*.5));if(health<=0)setEnded(false);else{enemy.position.x+=to.x*3;enemy.position.z+=to.z*3;}}
+   threat=THREE.MathUtils.clamp(1-(dist-2)/18,0,1);
+   if(dist<9&&!jumpScareUsed)triggerJumpScare();
+
+   // Alternating, uneven gait: opposite legs swing, arms drag, head tracks and jolts.
+   const stride=Math.sin(time*(dist<15?7.2:4.1));
+   const opposite=Math.sin(time*(dist<15?7.2:4.1)+Math.PI);
+   enemyLegs.left.hip.rotation.x=stride*.62;enemyLegs.right.hip.rotation.x=opposite*.62;
+   enemyLegs.left.knee.rotation.x=-Math.max(0,stride)*.72;enemyLegs.right.knee.rotation.x=-Math.max(0,opposite)*.72;
+   enemyArms.left.shoulder.rotation.x=stride*.38;enemyArms.right.shoulder.rotation.x=opposite*.38;
+   enemyArms.left.shoulder.rotation.z=stride*.13-.10;enemyArms.right.shoulder.rotation.z=opposite*.13+.10;
+   enemyArms.left.elbow.rotation.x=-.42-Math.max(0,opposite)*.28;enemyArms.right.elbow.rotation.x=-.42-Math.max(0,stride)*.28;
+   head.rotation.z=-.12+Math.sin(time*2.1)*.16;head.rotation.x=Math.sin(time*1.3)*.08;
+   hood.rotation.z=Math.sin(time*1.7)*.09;
+   torso.rotation.z=.035+Math.sin(time*3.4)*.035;
+   enemy.position.y=Math.sin(time*7.0)*.045;
+
+   if(dist<1.45&&time-lastAttack>2.2){health--;lastAttack=time;updateHud();sound(54,.38,'sawtooth',.15);toast('THE WATCHER FOUND YOU');camera.position.add(new THREE.Vector3((Math.random()-.5)*.5,.06,(Math.random()-.5)*.5));if(health<=0)setEnded(false);else{enemy.position.x+=to.x*3;enemy.position.z+=to.z*3;}}
    if(threat>.72&&time-lastLine>22){lastLine=time;line('It knows you can see it. Keep moving.','It knows you can see it. Keep moving.');}
   }else threat=0;
   $('threat-indicator').classList.toggle('active',threat>.22);$('game-shell').classList.toggle('danger',threat>.55);ambientAudio();

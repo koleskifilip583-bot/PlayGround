@@ -11,4 +11,4 @@ http.createServer(async (req,res) => {
     res.writeHead(200, {'Content-Type': types[extname(file)] || 'application/octet-stream'});
     res.end(data);
   } catch (e) { res.writeHead(404); res.end('Not found'); }
-}).listen(3002, '0.0.0.0', () => console.log('Neon Obby running at http://0.0.0.0:3002'));
+}).listen(Number(process.env.PORT || 3000), '0.0.0.0', () => console.log(`Neon Obby running at http://0.0.0.0:${Number(process.env.PORT || 3000)}`));

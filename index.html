@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Giant Pig Town</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7dd3fc;font-family:system-ui,-apple-system,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #000}.panel{position:absolute;background:rgba(18,24,38,.78);border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px)}#stats{left:12px;top:12px;min-width:190px}#mission{right:12px;top:12px;width:min(270px,38vw)}#district{left:12px;bottom:72px;font-size:14px}#toast{left:50%;top:22%;transform:translate(-50%,-50%);font-size:24px;font-weight:900;opacity:0;transition:.25s}#toast.show{opacity:1}.bar{height:10px;background:#1b2638;border-radius:8px;overflow:hidden;margin:5px 0}.fill{height:100%;transition:.15s}.heart{color:#ffb7c5}.yellow{color:#ffe44d}.controls{position:fixed;inset:0;pointer-events:none}button{pointer-events:auto;border:0;color:white;background:rgba(20,28,43,.72);border:2px solid rgba(255,255,255,.5);border-radius:50%;width:64px;height:64px;font-weight:900;font-size:16px;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}#left{position:absolute;left:18px;bottom:18px}#right{position:absolute;left:142px;bottom:18px}#up{position:absolute;left:80px;bottom:80px}#down{position:absolute;left:80px;bottom:18px}#action{position:absolute;right:18px;bottom:18px;width:76px;height:76px;background:rgba(220,70,70,.78)}#horn{position:absolute;right:102px;bottom:18px;width:58px;height:58px;background:rgba(58,119,220,.75)}#shop{position:absolute;right:18px;bottom:104px;width:58px;height:58px;background:rgba(50,160,75,.78)}@media(min-width:900px){button{opacity:.38}}@media(max-width:600px){#mission{width:180px;font-size:12px}#stats{font-size:12px;min-width:145px}.panel{padding:6px 8px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="stats" class="panel"><div><span class="heart">♥</span> <span id="hp">100</span>/100 &nbsp; <span class="yellow">●</span> <span id="coins">20</span></div><div class="bar"><div id="hpbar" class="fill" style="width:100%;background:#ff6577"></div></div><div>PIG <span id="pigMood">Hungry</span> · <span id="food">5</span> food</div></div>
+  <div id="mission" class="panel"><b>MISSION</b><div id="missionText">Feed the giant pig 3 turnips</div><div class="bar"><div id="missionBar" class="fill" style="width:0%;background:#72cf63"></div></div></div>
+  <div id="district" class="panel">Town Square</div>
+  <div id="toast" class="panel">Welcome!</div>
+</div>
+<div class="controls">
+  <button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button>
+  <button id="action">EAT</button><button id="horn">HORN</button><button id="shop">SHOP</button>
+</div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1,last=0,time=0; 
+const world={size:2400,roads:[],houses:[],guards:[],trees:[],turnips:[],coins:[],particles:[],vehicles:[]};
+const keys={};
+const player={x:0,y:350,r:18,angle:0,hp:100,coins:20,food:5,speed:210,inv:0,vehicle:null};
+const pig={x:0,y:180,r:48,hunger:0,mood:'Hungry',stun:0,health:100};
+const mission={type:'feed',count:0,target:3,done:false};
+let audioCtx=null,shopOpen=false,toastTimer=0;
+
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function init(){
+ world.houses=[];world.trees=[];world.guards=[];world.turnips=[];world.coins=[];world.vehicles=[];
+ const positions=[[-650,-180],[650,-180],[-650,560],[650,560],[-950,200],[950,200]];
+ positions.forEach((p,i)=>world.houses.push({x:p[0],y:p[1],w:240,h:180,c:i%2?'#dc8b67':'#d69b75',door:i===0}));
+ for(let i=0;i<38;i++){world.trees.push({x:rand(-1100,1100),y:rand(-700,900),r:rand(18,30)})}
+ [-500,500,-850,850].forEach((x,i)=>world.guards.push({x,y:i%2?600:-380,angle:0,alert:false,stun:0,baseX:x,baseY:i%2?600:-380}));
+ for(let i=0;i<6;i++)world.turnips.push({x:rand(-1000,1000),y:rand(-500,700),r:12});
+ world.vehicles=[{x:-180,y:450,angle:0,used:false},{x:780,y:-400,angle:Math.PI/2,used:false}];
+ world.coins.push({x:300,y:380,r:8},{x:-300,y:380,r:8},{x:900,y:100,r:8},{x:-900,y:100,r:8});
+}
+init();
+
+function tone(freq,d=.08,type='sine',vol=.04){try{audioCtx ||= new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),1400)}
+
+const acts={up:false,down:false,left:false,right:false};
+function bind(id,key){const el=document.getElementByById(id);const on=e=>{e.preventDefault();acts[key]=true;if(key==='act')eat();if(key==='horn')horn();if(key==='shop')toggleShop()};const off=e=>{e.preventDefault();acts[key]=false};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
+bind('up','up');bind('down','down');bind('left','left');bind('right','right');bind('action','act');bind('horn','horn');bind('shop','shop');
+addEventListener('keydown',e=>{const k=e.key.toLower;keys[k]=true;if(k==='e'||k===' ')eat();if(k==='h')horn();if(k==='b')toggleShop();e.preventRepeat?null:null});
+addEventListener('keyup',e=>keys[e.key.toLower]=false);
+
+function eat(){
+ if(pig.stun>0)return;
+ if(dist(player.x,player.y,pig.x,pig.y)<pig.r+player.r+55){
+  if(player.food>0){player.food--;pig.hunger++;pig.health=Math.min(100,pig.health+5);pig.mood='Happy';pig.stun=.5;mission.count=Math.min(mission.target,mission.count+1);tone(520,.12,'sine',.06);burst(pig.x,pig.y,'#82df58',14);toast('The pig gobbled a turnip!');pig.stun=.5}
+  else{tone(120,.12,'square',.04);toast('No food! Visit the shop.')}
+ }else if(world.turnips.length){
+  let n=null,bd=70;world.turnips.forEach(t=>{const d=dist(player.x,player.y,t.x,t.y);if(d<bd){bd=d;n=t}});if(n){player.food++;world.turnips.splice(world.turnips.indexOf(n),1);tone(420,.08,'triangle',.04);toast('Picked turnip')}}
+ updateHUD();checkMission()
+}
+function horn(){tone(110,.35,'sawtooth',.05);world.guards.forEach(g=>{if(dist(g.x,g.y,player.x,player.y)<500)g.alert=true});toast('HONK!')}
+function toggleShop(){const d=dist(player.x,player.y,0,350);if(d>180){toast('Shop is in the Market!');return}shopOpen=!shopOpen;if(shopOpen){if(player.coins>=5){player.coins-=5;player.food+=3;tone(600,.15,'triangle',.05);toast('Bought 3 turnips')}else toast('Need 5 coins');shopOpen=false}updateHUD()}
+
+function burst(x,y,c,n){for(let i=0;i<n;i++)world.particles.push({x,y,vx:rand(-130,130),vy:rand(-160,30),life:rand(.4,.9),max:.9,c})}
+function checkMission(){if(!mission.done&&mission.count>=mission.target){mission.done=true;mission.type='travel';mission.count=0;mission.target=1;player.coins+=15;tone(700,.3,'square',.08);toast('Mission complete! +15 coins');updateHUD()}}
+
+function updateHUD(){document.getElementById('hp').textContent=Math.max(0,Math.ceil(player.hp));document.getElementById('hpbar').style.width=Math.max(0,player.hp)+'%';document.getElementById('coins').textContent=player.coins;document.getElementById('food').textContent=player.food;document.getElementById('pigMood').textContent=pig.mood;document.getElementById('missionText').textContent=mission.done?'Explore the cave past the north bridge':'Feed the giant pig '+mission.target+' turnips';document.getElementById('missionBar').style.width=(mission.done?'100':Math.min(100,mission.count/mission.target*100))+'%'}
+
+function update(dt){time+=dt;player.inv=Math.max(0,player.inv-dt);pig.stun=Math.max(0,pig.stun-dt);pig.mood=pig.hunger>=3?'Satisfied':'Hungry';
+ let dx=(keys.d||keys.arrowright||acts.right?1:0)-(keys.a||keys.arrowleft||acts.left?1:0),dy=(keys.s||keys.arrowdown||acts.down?1:0)-(keys.w||keys.arrowup||acts.up?1:0);let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+ if(player.vehicle){player.x+=dx*player.speed*2*dt;player.y+=dy*player.speed*2*dt;if(keys.x||keys.escape)player.vehicle=null}else{player.x+=dx*player.speed*dt;player.y+=dy*player.speed*dt}
+ player.x=Math.max(-1150,Math.min(1150,player.x));player.y=Math.max(-650,Math.min(850,player.y));if(dx||dy)player.angle=Math.atan2(dy,dx);
+ if(dist(player.x,player.y,pig.x,pig.y)<pig.r+12&&!pig.stun){if(player.inv<=0){player.hp-=12;player.inv=1;burst(player.x,player.y,'#ff6577',8);tone(90,.1,'square',.05)}}
+ world.guards.forEach(g=>{const d=dist(g.x,g.y,player.x,player.y);g.alert=d<260||g.alert&&d<450;if(g.alert&&g.stun<=0){g.x+=(player.x-g.x)/d*Math.min(d,dt*55);g.y+=(player.y-g.y)/d*Math.min(d,dt*55);if(d<28&&player.inv<=0){player.hp-=6;player.inv=.8;tone(80,.08,'square',.04)}}g.stun=Math.max(0,g.stun-dt);g.angle=Math.atan2(player.y-g.y,player.x-g.x)});
+ world.turnips.forEach((t,i)=>{if(dist(player.x,player.y,t.x,t.y)<24){player.food++;world.turnips.splice(i,1);tone(380,.07,'triangle',.03)}});
+ world.coins.forEach((c,i)=>{if(dist(player.x,player.y,c.x,c.y)<28){world.coins.splice(i,1);player.coins++;tone(800,.09,'sine',.04)}});
+ world.vehicles.forEach(v=>{if(dist(player.x,player.y,v.x,v.y)<45&&!player.vehicle){if(dx||dy){/* enter on proximity by horn? */}}});
+ world.particles.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt});world.particles=world.particles.filter(p=>p.life>0);
+ if(player.hp<=0){player.hp=100;player.x=0;player.y=350;toast('The guards sent you home')}
+ if(pig.hunger>0&&Math.random()<.0001)pig.hunger=Math.max(0,pig.hunger-1);
+ let district='Town Square';if(player.y<-500)district='North Hills';else if(player.x>750)district='Cave Road';else if(player.x<-750)district='West Farms';else if(player.y>600)district='Market & Dock';document.getElementById('district').textContent=district;
+}
+
+function circle(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function line(x1,y1,x2,y2,c,w=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+function drawWorld(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+ const camX=W/2-player.x,camY=H/2-player.y;
+ ctx.save();ctx.translate(camX,camY);
+ rect(-1200,-800,2400,1700,'#76bd62');
+ ctx.fillStyle='#dbcc9d';ctx.fillRect(-1150,-70,2300,180);ctx.fillRect(-150,-650,300,1500);
+ line(-1150,0,1150,0,'#bdaf83',4);line(0,-650,0,850,'#bdaf83',4);
+ // town houses
+ world.houses.forEach(h=>{rect(h.x-h.w/2,h.y-h.h/2,h.w,h.h,h.c);rect(h.x-h.w/2,h.y-h.h/2-35,h.w,35,'#8b4d3f');rect(h.x-28,h.y+h.h/2-62,56,62,'#62483b');rect(h.x-78,h.y-30,48,48,'#87d2e8');rect(h.x+30,h.y-30,48,48,'#87d2e8')});
+ // shopsign
+ rect(-62,288,124,28,'#41844b');ctx.fillStyle='white';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('PIG & TURNIP',0,308);
+ // trees
+ world.trees.forEach(t=>{circle(t.x,t.y,t.r,'#315f31');circle(t.x-t.r*.35,t.y-t.r*.2,t.r*.72,'#4e8840');circle(t.x+t.r*.35,t.y-t.r*.25,t.r*.62,'#3f7437')});
+ // cave
+ ctx.beginPath();ctx.ellipse(920,-560,100,75,0,0,Math.PI*2);ctx.fillStyle='#5d5149';ctx.fill();ctx.beginPath();ctx.ellipse(920,-550,58,48,0,0,Math.PI*2);ctx.fillStyle='#241d25';ctx.fill();
+ // vehicles
+ world.vehicles.forEach(v=>{ctx.save();ctx.translate(v.x,v.y);ctx.rotate(v.angle);rect(-38,-20,76,40,'#e9a832');rect(-22,-15,35,30,'#68b9dd');ctx.restore()});
+ // coins
+ world.coins.forEach(c=>{circle(c.x,c.y,c.r,'#ffd54a');circle(c.x,c.y,c.r*.45,'#fff1a1')});
+ // turnips
+ world.turnips.forEach(t=>{circle(t.x,t.y,t.r,'#f1e5b6');line(t.x,t.y-t.r,t.x-5,t.y-t.r-18,'#4ba94d',5);line(t.x,t.y-t.r,t.x+7,t.y-t.r-16,'#66b85a',5)});
+ // pig
+ ctx.save();ctx.translate(pig.x,pig.y);ctx.scale(1.12,1);circle(0,0,pig.r,'#f3a2ad');circle(-25,-35,15,'#e58b9b');circle(25,-35,15,'#e58b9b');circle(-15,-5,5,'#633b48');circle(15,-5,5,'#633b48');circle(0,18,18,'#df7d90');circle(-7,17,3,'#633b48');circle(7,17,3,'#633b48');ctx.restore();
+ // guards
+ world.guards.forEach(g=>{ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.angle);circle(0,0,17,g.alert?'#b53b45':'#4d78c7');rect(-22,-12,44,24,'#3d3d47');circle(0,-19,12,'#8fc2df');ctx.restore()});
+ // player
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);circle(0,0,player.r,'#f1bf76');circle(10,-4,5,'#3a2a25');ctx.restore();
+ // particles
+ world.particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);circle(p.x,p.y,4,p.c)});ctx.globalAlpha=1;
+ ctx.restore();
+}
+
+function loop(t){if(!last)last=t;const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);drawWorld();requestAnimationFrame(loop)}requestAnimationFrame(loop);updateHUD();toast('Welcome to Giant Pig Town');
+})();
+</script>
+</body>
+</html>

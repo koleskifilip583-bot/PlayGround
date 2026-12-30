@@ -10,13 +10,25 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 
+const project = resolve(process.cwd())
 const output = resolve(process.env.CAPTURE_DIR)
 const url = process.env.CAPTURE_URL
+let parsedUrl
+try { parsedUrl = new URL(url) } catch { throw new Error('CAPTURE_URL must be an absolute URL') }
+if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('CAPTURE_URL must use HTTP or HTTPS')
+if (output === project || output.startsWith(project + '/')) throw new Error('CAPTURE_DIR must be outside the project source tree')
 const runtime = join(process.env.HOME, '.local/share/omgithub-playwright')
 const require = createRequire(join(runtime, 'package.json'))
-const { chromium } = require('playwright')
-const config = JSON.parse(await readFile(join(runtime, process.platform === 'darwin' ? 'metal.json' : 'linux.json'), 'utf8'))
-if (process.platform === 'linux') process.env.DISPLAY ||= ':' + (await readFile(join(runtime, 'display'), 'utf8')).trim()
+let chromium, config
+try {
+  ;({ chromium } = require('playwright'))
+  config = JSON.parse(await readFile(join(runtime, process.platform === 'darwin' ? 'metal.json' : 'linux.json'), 'utf8'))
+  if (process.platform === 'linux') process.env.DISPLAY ||= ':' + (await readFile(join(runtime, 'display'), 'utf8')).trim()
+} catch (error) {
+  console.error(`Browser runtime unavailable: ${error.message}`)
+  process.exitCode = 75
+  process.exit()
+}
 await mkdir(output, { recursive: true })
 const timed = async (label, action) => {
   const start = performance.now()

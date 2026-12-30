@@ -7,44 +7,43 @@ cd "$PROJECT_DIR"
 PORT="${PORT:-3000}"
 export PORT
 
+run_timed() {
+  /usr/bin/time -p "$@"
+}
+
 if [[ -f package.json ]]; then
   if [[ ! -d node_modules ]]; then
     if [[ -f package-lock.json ]]; then
-      /usr/bin/time -p npm ci
+      run_timed npm ci
     else
-      /usr/bin/time -p npm install
+      run_timed npm install
     fi
   fi
   if node -e 'const p=require("./package.json");process.exit(p.scripts?.build?0:1)' 2>/dev/null; then
-    /usr/bin/time -p npm run build
+    run_timed npm run build
   fi
 fi
 
-# This static project has no dependency toolchain. Build the served artifact in
-# dist, keeping source files and output together. The two compatibility edits
-# are deliberately applied only to the built copy, never to index.html.
-/usr/bin/time -p node --input-type=module <<'NODE'
+# Build the standalone static app into a project-local directory. Compatibility
+# adjustments are applied to the generated artifact only; source remains intact.
+run_timed node --input-type=module <<'NODE'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+
 const project = process.cwd()
-const source = resolve(project, 'index.html')
 const outputDir = resolve(project, 'dist')
-const output = resolve(outputDir, 'index.html')
-let html = await readFile(source, 'utf8')
-const patches = [
-  ['new THREE.CapsuleGeometry(.38,1.15,5,8)', 'new THREE.CylinderGeometry(.42,.48,1.5,10)'],
-  ["let hits=ray.intersectObjects(obstacles.map(o=>new THREE.Object3({})),false);", '']
-]
-for (const [before, after] of patches) {
-  if (!html.includes(before)) throw new Error(`Expected build compatibility patch not found: ${before}`)
-  html = html.replace(before, after)
-}
+const html = await readFile(resolve(project, 'index.html'), 'utf8')
+const built = html.replace(
+  'new THREE.CapsuleGeometry(.38,1.15,5,8)',
+  'new THREE.CylinderGeometry(.42,.48,1.5,10)'
+)
 await mkdir(outputDir, { recursive: true })
-await writeFile(output, html)
+await writeFile(resolve(outputDir, 'index.html'), built)
+
 const metadataPath = resolve(process.env.RUNNER_TEMP, 'omgithub-web', 'deployment-output.json')
 await mkdir(dirname(metadataPath), { recursive: true })
 await writeFile(metadataPath, JSON.stringify({ project, directory: outputDir }, null, 2) + '\n')
-console.log(`Built ${output}`)
+console.log(`Built ${resolve(outputDir, 'index.html')}`)
 console.log(`Wrote ${metadataPath}`)
 NODE
 

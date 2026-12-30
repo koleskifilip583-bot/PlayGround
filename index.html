@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d12" />
+  <title>Hollow Pines — A Survival Horror</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Oswald:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game"></canvas>
+    <div class="film-grain"></div>
+    <div class="vignette"></div>
+    <section id="title-screen" class="screen visible">
+      <div class="title-copy">
+        <p class="eyebrow">A FIRST-PERSON SURVIVAL HORROR</p>
+        <h1>HOLLOW<br><span>PINES</span></h1>
+        <p class="subtitle">THE VILLAGE REMEMBERS</p>
+        <div class="title-rule"></div>
+        <p class="intro">The storm took the road. The bells took the people.<br>Find the three warding marks and reach the chapel before dawn.</p>
+        <button id="start-button" class="primary-button">ENTER THE VILLAGE <span>↗</span></button>
+        <p class="controls-note">WASD / LEFT STICK TO MOVE &nbsp;·&nbsp; DRAG TO LOOK &nbsp;·&nbsp; E TO INTERACT</p>
+      </div>
+      <div class="title-footer"><span>FIELD RECORDING 07</span><span>48° 17′ N &nbsp; 24° 32′ E</span></div>
+    </section>
+    <section id="pause-screen" class="screen">
+      <div class="pause-card"><p class="eyebrow">FIELD RECORDING 07</p><h2>PAUSED</h2><p>The wind is still listening.</p><button id="resume-button" class="primary-button">RETURN TO THE COLD</button></div>
+    </section>
+    <section id="end-screen" class="screen">
+      <div class="pause-card"><p class="eyebrow">THE VILLAGE REMEMBERS</p><h2 id="end-title">DAWN</h2><p id="end-copy"></p><button id="again-button" class="primary-button">BEGIN AGAIN</button></div>
+    </section>
+    <div id="hud" class="hidden">
+      <header class="topbar">
+        <div class="objective"><span class="hud-label">OBJECTIVE</span><span id="objective-text">Find the three warding marks</span></div>
+        <div class="sigil-counter"><span class="hud-label">WARDING MARKS</span><span id="sigil-count"><b>0</b> <i>/ 3</i></span></div>
+        <button id="pause-button" aria-label="Pause">Ⅱ</button>
+      </header>
+      <div id="crosshair"><i></i><i></i></div>
+      <div class="bottom-hud"><div id="threat-indicator"><span></span><span class="hud-label">PRESENCE</span></div><div id="status-line"></div></div>
+      <div id="subtitle" aria-live="polite"></div>
+      <div id="interact-prompt" class="hidden"><span class="keycap">E</span><span id="prompt-text">TAKE THE MARK</span></div>
+      <div id="mobile-controls">
+        <div id="joystick"><div id="stick"></div></div>
+        <button id="mobile-interact" aria-label="Interact">◎</button>
+        <button id="look-mode" aria-label="Enable motion look">⌖</button>
+      </div>
+    </div>
+    <div id="toast" class="hidden"></div>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

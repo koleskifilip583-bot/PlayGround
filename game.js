@@ -136,57 +136,67 @@ for(let i=0;i<relicPositions.length;i++){
  sigils.push({g,shard,point,ring,x,z,found:false,index:i});
 }
 
-// The Hollow: a tall, jointed, elongated watcher with torn cloth and a malformed skull.
+// Original 9-foot-6 vampire matriarch: long formal silhouette, pale face, and predatory claw hands.
+// The build is procedural and does not reproduce Lady Dimitrescu or any Resident Evil asset.
 const enemy=new THREE.Group();world.add(enemy);enemy.position.set(5,0,-29);enemy.rotation.y=Math.PI;
-const enemySkin=mat(0x70685d,.72,0,{roughness:.72});
-const enemyCloth=mat(0x202425,.98);const enemyCloth2=mat(0x15191a,.98);
+const enemySkin=mat(0xb8aa96,.72,0,{roughness:.64});
+const enemyDress=mat(0x171719,.96);const enemyTrim=mat(0x4b4140,.78,.12);
+const enemyCorset=mat(0x24201f,.82,.08);const enemyGold=mat(0x8d7856,.38,.72);
 
-const torso=addMesh(new THREE.CapsuleGeometry(.52,1.35,5,8),enemyCloth,enemy,[0,1.76,0]);torso.scale.set(1.05,.95,.58);torso.rotation.z=.035;
-const chest=addMesh(new THREE.CylinderGeometry(.58,.42,.28,8),enemyCloth2,enemy,[0,2.2,-.02]);chest.rotation.x=.12;
-const pelvis=addMesh(new THREE.CylinderGeometry(.48,.62,.52,7),enemyCloth,enemy,[0,.92,0]);pelvis.scale.z=.72;
+// 9 ft 6 in overall scale (1 game meter ~= 7.5 feet here).
+enemy.scale.setScalar(2.82);
 
-// Thin, almost insect-like legs with knees that bend while it walks.
-const enemyLegs={};
-for(const side of [-1,1]){
- const hip=new THREE.Group();hip.position.set(side*.34,1.02,0);enemy.add(hip);
- const thigh=addMesh(new THREE.CapsuleGeometry(.12,.82,4,7),enemyCloth2,hip,[0,-.48,0]);thigh.rotation.z=side*.05;
- const knee=new THREE.Group();knee.position.set(side*.03,-.92,0);hip.add(knee);
- const shin=addMesh(new THREE.CapsuleGeometry(.105,.72,4,7),enemySkin,knee,[0,-.42,0]);
- const foot=addMesh(new THREE.BoxGeometry(.24,.16,.62),enemySkin,knee,[0,-.82,-.16]);foot.rotation.x=-.08;
- enemyLegs[side===-1?'left':'right']={hip,knee,thigh,shin,foot};
+const torso=addMesh(new THREE.CapsuleGeometry(.48,1.12,7,10),enemyCorset,enemy,[0,1.62,0]);torso.scale.set(1.05,.94,.58);
+const skirt=addMesh(new THREE.ConeGeometry(.82,2.05,12,3),enemyDress,enemy,[0,.82,0]);skirt.scale.set(.72,1,.48);skirt.rotation.y=.08;
+const train=addMesh(new THREE.ConeGeometry(.92,1.75,12,2),enemyDress,enemy,[0,.75,.18]);train.scale.set(.88,1.1,.38);train.rotation.x=.14;
+for(let i=0;i<5;i++){
+ const pleat=addMesh(new THREE.BoxGeometry(.035,1.72,.16),enemyTrim,enemy,[-.42+i*.21,.78,-.08]);pleat.rotation.z=(i-2)*.035;
 }
 
-// Long arms, elbows, hanging fingers, and ragged sleeves.
+const enemyLegs={};
+for(const side of [-1,1]){
+ const hip=new THREE.Group();hip.position.set(side*.25,1.02,0);enemy.add(hip);
+ const thigh=addMesh(new THREE.CapsuleGeometry(.115,.82,5,7),enemyDress,hip,[0,-.42,0]);
+ const knee=new THREE.Group();knee.position.set(side*.02,-.82,0);hip.add(knee);
+ const shin=addMesh(new THREE.CapsuleGeometry(.085,.72,5,7),enemySkin,knee,[0,-.38,0]);
+ const shoe=addMesh(new THREE.BoxGeometry(.22,.12,.58),mat(0x151313,.45,.28),knee,[0,-.76,-.14]);shoe.rotation.x=-.08;
+ enemyLegs[side===-1?'left':'right']={hip,knee,thigh,shin,shoe};
+}
+
 const enemyArms={};
 for(const side of [-1,1]){
- const shoulder=new THREE.Group();shoulder.position.set(side*.7,2.12,-.02);enemy.add(shoulder);
- const upper=addMesh(new THREE.CapsuleGeometry(.16,1.18,4,8),enemyCloth,shoulder,[side*.08,-.68,0]);upper.rotation.z=side*.52;
- const elbow=new THREE.Group();elbow.position.set(side*.44,-1.18,0);shoulder.add(elbow);
- const forearm=addMesh(new THREE.CapsuleGeometry(.11,1.12,4,7),enemySkin,elbow,[side*.08,-.55,0]);forearm.rotation.z=side*-.18;
- const hand=addMesh(new THREE.SphereGeometry(.19,8,6),enemySkin,elbow,[side*.14,-1.15,-.02]);hand.scale.set(.7,1.15,.55);
- for(let finger=0;finger<4;finger++){
-  const f=addMesh(new THREE.CapsuleGeometry(.025,.48,3,5),enemySkin,elbow,[side*.14+(finger-1.5)*.09,-1.48,-.04]);f.rotation.z=(finger-1.5)*.09;
+ const shoulder=new THREE.Group();shoulder.position.set(side*.58,2.05,-.02);enemy.add(shoulder);
+ const upper=addMesh(new THREE.CapsuleGeometry(.13,.95,5,8),enemyDress,shoulder,[side*.06,-.48,0]);upper.rotation.z=side*.28;
+ const elbow=new THREE.Group();elbow.position.set(side*.33,-.92,0);shoulder.add(elbow);
+ const forearm=addMesh(new THREE.CapsuleGeometry(.095,.92,5,7),enemySkin,elbow,[side*.05,-.45,0]);forearm.rotation.z=side*-.12;
+ const hand=addMesh(new THREE.SphereGeometry(.16,8,6),enemySkin,elbow,[side*.09,-.98,-.02]);hand.scale.set(.72,1.1,.58);
+ for(let finger=0;finger<5;finger++){
+  const f=addMesh(new THREE.CapsuleGeometry(.018,.42,3,5),enemySkin,elbow,[side*.09+(finger-2)*.07,-1.25,-.04]);f.rotation.z=(finger-2)*.06;
  }
  enemyArms[side===-1?'left':'right']={shoulder,elbow,upper,forearm,hand};
 }
 
-// Barely human head: pulled skin, recessed sockets, mouth slit, and a leaning hood.
-const neck=addMesh(new THREE.CapsuleGeometry(.22,.38,4,7),enemySkin,enemy,[0,2.55,-.02]);neck.rotation.z=.12;
-const head=addMesh(new THREE.SphereGeometry(.34,12,9),enemySkin,enemy,[0,2.98,-.04]);head.scale.set(.82,1.16,.75);head.rotation.z=-.12;
-const hood=addMesh(new THREE.ConeGeometry(.54,1.12,8,3),enemyCloth2,enemy,[0,3.15,.02]);hood.rotation.x=-.12;hood.scale.set(1.05,.95,.82);
-const face=addMesh(new THREE.SphereGeometry(.29,10,7),mat(0x8d8777,.86),enemy,[0,2.96,-.28]);face.scale.set(.72,.88,.45);
-for(const x of [-.115,.115]){
- addMesh(new THREE.SphereGeometry(.065,7,5),mat(0x090a09,.4),enemy,[x,3.01,-.46]);
- addMesh(new THREE.SphereGeometry(.018,6,6),mat(0xe5673d,.2,0,{emissive:0xff3512,emissiveIntensity:4}),enemy,[x,3.01,-.52]);
+// Tall pale head, severe widow's crest, sunken eyes, and black-red smile.
+const neck=addMesh(new THREE.CapsuleGeometry(.18,.38,5,7),enemySkin,enemy,[0,2.42,-.02]);
+const head=addMesh(new THREE.SphereGeometry(.32,14,10),enemySkin,enemy,[0,2.78,-.05]);head.scale.set(.82,1.12,.78);
+const face=addMesh(new THREE.SphereGeometry(.275,12,8),mat(0xd1c8b6,.68),enemy,[0,2.78,-.26]);face.scale.set(.73,.86,.42);
+const crest=addMesh(new THREE.CylinderGeometry(.22,.48,.38,8),mat(0xf0eee4,.88),enemy,[0,3.28,-.02]);crest.scale.set(.82,1,.72);
+const veilLeft=addMesh(new THREE.ConeGeometry(.28,.95,7,2),mat(0xd8d5c8,.95),enemy,[-.32,2.77,-.05]);veilLeft.rotation.z=.18;
+const veilRight=addMesh(new THREE.ConeGeometry(.28,.95,7,2),mat(0xd8d5c8,.95),enemy,[.32,2.77,-.05]);veilRight.rotation.z=-.18;
+for(const x of [-.105,.105]){
+ addMesh(new THREE.SphereGeometry(.052,8,6),mat(0x090909,.35),enemy,[x,2.82,-.43]);
+ addMesh(new THREE.SphereGeometry(.012,5,5),mat(0xf1c1a2,.2,0,{emissive:0xecc59d,emissiveIntensity:.8}),enemy,[x,2.82,-.47]);
 }
-const mouth=addMesh(new THREE.BoxGeometry(.22,.055,.025),mat(0x090909,.4),enemy,[0,2.82,-.49]);mouth.rotation.z=.06;
-for(let i=-2;i<=2;i++)addMesh(new THREE.CapsuleGeometry(.012,.09,3,4),mat(0xb7af9d,.7),enemy,[i*.035,2.79,-.52]).rotation.z=(i%2)*.12;
+const mouth=addMesh(new THREE.BoxGeometry(.22,.035,.018),mat(0x18080a,.4),enemy,[0,2.61,-.47]);
+for(let i=-2;i<=2;i++)addMesh(new THREE.CapsuleGeometry(.009,.07,3,4),mat(0xe2ded3,.7),enemy,[i*.035,2.59,-.49]).rotation.z=(i%2)*.14;
 
-// Trailing cloth strips make its silhouette ragged rather than humanoid.
-for(let i=0;i<7;i++){
- const strip=addMesh(new THREE.BoxGeometry(.08,.9+Math.random()*1.15,.025),i%2?enemyCloth:enemyCloth2,enemy,[-.48+i*.16,.88+(i%2)*.12,.22]);strip.rotation.z=(i-3)*.055;
+// A single ivory blade replaces a weak-looking hand silhouette.
+for(const side of [-1,1]){
+ const weapon=addMesh(new THREE.ConeGeometry(.055,.72,5),mat(0xdedbd1,.3,.45),enemy,[side*1.0,1.08,-.1]);weapon.rotation.z=side*.12;
 }
-const enemyLight=new THREE.PointLight(0x9b4432,.5,5);enemyLight.position.y=2;enemy.add(enemyLight);
+
+const collar=addMesh(new THREE.TorusGeometry(.31,.055,8,18),enemyGold,enemy,[0,2.42,-.03]);collar.rotation.x=Math.PI/2;
+const enemyLight=new THREE.PointLight(0x9b4432,.65,6);enemyLight.position.y=2.8;enemy.add(enemyLight);
 const enemyStart=new THREE.Vector3(5,0,-29);
 
 let yaw=0,pitch=0,started=false,paused=false,ended=false,foundCount=0,threat=0,health=3,time=0,voiceReady=false;
@@ -196,7 +206,7 @@ const subtitles=[
  ['Mara','If you can hear this... don’t follow the bells.'],
  ['Mara','Three marks. The chapel door. That’s all that matters.'],
  ['Mara','I can see the lantern between the houses. Keep it lit.'],
- ['Mara','It’s wearing a person like a coat. Don’t let it touch you.'],
+ ['Mara','It’s too tall for the doorway. Don’t let her touch you.'],
  ['Mara','The path is open. Please tell me the road still exists.']
 ];
 let audioCtx=null,heartbeatOsc=null;
@@ -279,7 +289,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.04,(now-last
    head.rotation.z=-.12+Math.sin(time*2.1)*.16;head.rotation.x=Math.sin(time*1.3)*.08;
    hood.rotation.z=Math.sin(time*1.7)*.09;
    torso.rotation.z=.035+Math.sin(time*3.4)*.035;
-   enemy.position.y=Math.sin(time*7.0)*.045;
+   enemy.position.y=Math.sin(time*7.0)*.035;
 
    if(dist<1.45&&time-lastAttack>2.2){health--;lastAttack=time;updateHud();sound(54,.38,'sawtooth',.15);toast('THE WATCHER FOUND YOU');camera.position.add(new THREE.Vector3((Math.random()-.5)*.5,.06,(Math.random()-.5)*.5));if(health<=0)setEnded(false);else{enemy.position.x+=to.x*3;enemy.position.z+=to.z*3;}}
    if(threat>.72&&time-lastLine>22){lastLine=time;line('It knows you can see it. Keep moving.','It knows you can see it. Keep moving.');}

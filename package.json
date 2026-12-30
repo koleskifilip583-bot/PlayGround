@@ -1,7 +1,0 @@
-{
-  "name": "neon-obby",
-  "private": true,
-  "type": "module",
-  "scripts": { "dev": "node server.js" },
-  "dependencies": {}
-}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Obby</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="brand"><div class="gem"></div><div><b>NEON</b><span>OBBY</span></div></div>
+  <div class="progress"><div class="progressMeta"><span id="stageName">START</span><b id="timer">00:00.00</b></div><div class="track"><i id="progressBar"></i></div></div>
+  <div class="coins"><span class="coinIcon"></span><b id="coinCount">0</b></div>
+</div>
+<div id="start" class="panel"><div class="eyebrow">SEASON 01</div><h1>NEON<br><em>OBBY</em></h1><p>Race through the sky course.<br>Collect coins. Beat the clock.</p><button id="play">PLAY NOW <span>→</span></button></div>
+<div id="win" class="panel hidden"><div class="eyebrow">COURSE COMPLETE</div><h1>YOU<br><em>WIN!</em></h1><p id="winText">Amazing run</p><button id="again">PLAY AGAIN <span>↻</span></button></div>
+<div id="stageTag"></div>
+<div id="controls"><button data-key="KeyA" class="left">◀</button><button data-key="KeyD" class="right">▶</button><button data-key="KeyW" class="up">▲</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

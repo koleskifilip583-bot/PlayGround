@@ -40,8 +40,8 @@ let browser
 let exitCode = 0
 try {
   browser = await timed('browser launch', () => chromium.launch({ ...config.browser.launchOptions, timeout: 30000 }).catch(temporary))
-  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
-    const page = await browser.newPage({ viewport: { width, height } }).catch(temporary)
+  for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 844, 390]]) {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: name === 'mobile' ? 1 : undefined, isMobile: name === 'mobile', hasTouch: name === 'mobile' }).catch(temporary)
     page.setDefaultTimeout(30000)
     const pageErrors = []
     page.on('pageerror', error => pageErrors.push(error.message))
@@ -57,6 +57,7 @@ try {
     }
     await timed(`${name} page readiness`, async () => {
       await page.locator('#start').waitFor({ state: 'visible' })
+      await page.waitForSelector('#game canvas')
       await page.evaluate(() => document.fonts.ready)
     })
     await timed(`${name} game startup`, async () => {

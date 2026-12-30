@@ -33,12 +33,14 @@ import { dirname, resolve } from 'node:path'
 const project = process.cwd()
 const outputDir = resolve(project, 'dist')
 const html = await readFile(resolve(project, 'index.html'), 'utf8')
+const launcher = await readFile(resolve(project, 'play.html'), 'utf8')
 const built = html.replace(
   'new THREE.CapsuleGeometry(.38,1.15,5,8)',
   'new THREE.CylinderGeometry(.42,.48,1.5,10)'
 )
 await mkdir(outputDir, { recursive: true })
 await writeFile(resolve(outputDir, 'index.html'), built)
+await writeFile(resolve(outputDir, 'play.html'), launcher)
 
 const metadataPath = resolve(process.env.RUNNER_TEMP, 'omgithub-web', 'deployment-output.json')
 await mkdir(dirname(metadataPath), { recursive: true })

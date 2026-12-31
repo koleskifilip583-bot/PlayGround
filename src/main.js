@@ -54,17 +54,34 @@ function fence(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),g=new 
 // Particles: pollen and dust
 const particleGeo=new THREE.BufferGeometry(),pts=[];for(let i=0;i<260;i++)pts.push((Math.random()-1)*90,Math.random()*14,(Math.random()-1)*90);particleGeo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const particles=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:'#eee1b2',size:.045,transparent:true,opacity:.45,depthWrite:false}));scene.add(particles);
 
-// Pig model
+// The pig is the playable star. The GLB remains the real pig model.
 let pig, pigMixer, pigAnim, pigHealth=100;
-new GLTFLoader().load('./public/models/giant-pig.glb',gltf=>{pig=gltf.scene;pig.position.set(0,.05,-29);pig.rotation.y=Math.PI;pig.scale.setScalar(4.2);pig.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.material)o.material.roughness=.52}});scene.add(pig);pigMixer=new THREE.AnimationMixer(pig);if(gltf.animations.length){pigAnim=pigMixer.clipAction(gltf.animations[0]);pigAnim.play()}$('#loading').classList.add('done')},xhr=>{},()=>$('#loading').classList.add('done')); 
+new GLTFLoader().load('./public/models/giant-pig.glb',gltf=>{pig=gltf.scene;pig.position.set(0,.05,16);pig.rotation.y=Math.PI;pig.scale.setScalar(2.7);pig.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.material)o.material.roughness=.52}});scene.add(pig);pigMixer=new THREE.AnimationMixer(pig);if(gltf.animations.length){pigAnim=pigMixer.clipAction(gltf.animations[0]);pigAnim.play()}$('#loading').classList.add('done')},xhr=>{},()=>$('#loading').classList.add('done')); 
 
-// Detailed human player
-const player=new THREE.Group();player.position.set(0,0,16);scene.add(player);
-const skin=new THREE.MeshStandardMaterial({color:'#9a6d52',roughness:.72});
-const cloth=new THREE.MeshStandardMaterial({color:'#6f7e68',roughness:.88});
-const denim=new THREE.MeshStandardMaterial({color:'#4f5e66',roughness:.82});
-const leather=new THREE.MeshStandardMaterial({color:'#4a3428',roughness:.68});
-const shirt=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.92,6,12),cloth);shirt.position.y=1.25;shirt.scale.set(.82,1,.55);shirt.castShadow=true;player.add(shirt);
+// The player is the pig. This invisible controller owns movement; the pig GLB renders the character.
+const player=new THREE.Group();player.position.set(0,.05,16);scene.add(player);
+
+// Detailed human NPCs keep the procedural character art in the living town.
+const npcPositions=[[-3,8],[8,-8],[-11,-31],[12,-54],[-16,-74],[21,-18]];
+const npcs=[];
+function makeNPC(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const skin=new THREE.MeshStandardMaterial({color:'#9a6d52',roughness:.72});
+ const cloth=new THREE.MeshStandardMaterial({color:'#6f7e68',roughness:.88});
+ const denim=new THREE.MeshStandardMaterial({color:'#4f5e66',roughness:.82});
+ const leather=new THREE.MeshStandardMaterial({color:'#4a3428',roughness:.68});
+ const shirt=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.92,6,12),cloth);shirt.position.y=1.25;shirt.scale.set(.82,1,.55);shirt.castShadow=true;g.add(shirt);
+ g.userData.baseX=x;g.userData.baseZ=z;g.userData.phase=Math.random()*6.28;npcs.push(g);return g}
+npcPositions.forEach(p=>makeNPC(...p));
+
+// Police pursuit: panic, sirens, and a brief chase begin when the pig rushes nearby.
+const police=[];
+function makePolice(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.15,5.4),mat('#e8e8df'));body.position.y=1.1;body.castShadow=true;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.6,.9,2.4),mat('#3f4c55'));cabin.position.set(0,1.95,-.3);cabin.castShadow=true;g.add(cabin);
+ for(const s of [-1,1])for(const zz of [-1.7,1.7]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.32,12),mat('#202020'));w.rotation.z=Math.PI/2;w.position.set(s*1.55,.55,zz);g.add(w)}
+ g.userData.active=false;g.userData.phase=Math.random()*6;police.push(g);return g}
+makePolice(-26,-38);makePolice(28,-65);
+let chaseActive=false,chaseTime=0,funnyEventTimer=18+Math.random()*20;
 const belt=new THREE.Mesh(new THREE.CylinderGeometry(.51,.51,.12,16),leather);belt.position.y=.76;belt.scale.z=.58;belt.castShadow=true;player.add(belt);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.39,20,14),skin);head.position.set(0,2.15,0);head.scale.set(.84,1.05,.82);head.castShadow=true;player.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.41,18,10,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshStandardMaterial({color:'#302923',roughness:.9}));hair.position.set(0,2.29,-.01);hair.scale.set(.88,.75,.86);hair.castShadow=true;player.add(hair);
@@ -118,14 +135,15 @@ function hit(){if(!state.started||performance.now()-lastHit<420)return;lastHit=p
 function endGame(){if(state.ended)return;state.ended=true;$('#ending').classList.add('show');$('#endingText').textContent=state.pigHealth<=0?'The pig moved aside, the path opened, and your farmhouse was waiting.':'The giant was fed, the road was clear, and the farmhouse door was open.'}
 
 let clock=new THREE.Clock(),groundTime=0,blocked=false;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(state.started&&!state.ended){let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joyV.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)-joyV.y;if(Math.abs(mx)+Math.abs(mz)>.05){const len=Math.hypot(mx,mz);mx/=len;mz/=len;const speed=keys.ShiftLeft?9:6;const fx=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const rx=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const move=fx.multiplyScalar(mz).add(rx.multiplyScalar(mx)).multiplyScalar(speed*dt);const nx=THREE.MathUtils.clamp(player.position.x+move.x,-35,35),nz=THREE.MathUtils.clamp(player.position.z+move.z,-92,26);player.position.set(nx,0,nz);player.rotation.y=Math.atan2(move.x,move.z);groundTime+=dt*speed;player.children.forEach(o=>{if(o.userData.walkPart){const phase=groundTime*1.7*o.userData.side;if(o.userData.walkPart==='leg'||o.userData.walkPart==='boot')o.rotation.x=Math.sin(phase)*.36;if(o.userData.walkPart==='arm'||o.userData.walkPart==='hand')o.rotation.x=-Math.sin(phase)*.28}})}else{groundTime*=.92;player.children.forEach(o=>{if(o.userData.walkPart)o.rotation.x*=.82})}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const moving=state.started&&!state.ended;
+ if(moving){let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joyV.x,mz=(keys.KeyS?1:0)-(keys.KeyW?1:0)-joyV.y;if(Math.abs(mx)+Math.abs(mz)>.05){const len=Math.hypot(mx,mz);mx/=len;mz/=len;const speed=keys.ShiftLeft?9:6;const fx=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const rx=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));const move=fx.multiplyScalar(mz).add(rx.multiplyScalar(mx)).multiplyScalar(speed*dt);const nx=THREE.MathUtils.clamp(player.position.x+move.x,-72,72),nz=THREE.MathUtils.clamp(player.position.z+move.z,-105,55);player.position.set(nx,0,nz);player.rotation.y=Math.atan2(move.x,move.z);groundTime+=dt*speed}}
+ if(pig){pig.position.lerp(new THREE.Vector3(player.position.x,.05,player.position.z),.32);pig.rotation.y=THREE.MathUtils.lerp(pig.rotation.y,player.rotation.y||pig.rotation.y,.12);pig.position.y=.05+Math.sin(performance.now*.001*4)*.018;if(pigMixer)pigMixer.update(dt)}
  yaw+=0;camera.position.lerp(new THREE.Vector3(player.position.x-Math.sin(yaw)*12,6.2+pitch*6,player.position.z-Math.cos(yaw)*12),.08);camera.lookAt(player.position.x,1.8,player.position.z-7);
- if(pigMixer)pigMixer.update(dt);if(pig){pig.position.y=.05+Math.sin(performance.now*.001)*.025;pig.rotation.y=Math.PI+Math.sin(performance.now*.00035)*.025}particles.rotation.y+=dt*.015;particles.position.y=Math.sin(performance.now*.0002)*.15;
- // Pig and guards proximity damage
- if(pig&&player.position.distanceTo(pig.position)<5.8&&state.pigHealth>0){state.health=Math.max(0,state.health-dt*8);$('#healthText').textContent=Math.floor(state.health);$('#healthBar').style.width=state.health+'%';if(state.health<=0){state.health=100;player.position.set(0,0,16);toast('The pig sent you back to the road.')}}
- // Update location label
- let loc='WILLOW CREEK';if(player.position.z<-65)loc='WEST FARM ROAD';else if(player.position.z<-45)loc='GUARD CROSSING';else if(player.position.z<-20)loc='PIG ROAD';$('#locationName').textContent=loc;
- // Interaction prompt
+ particles.rotation.y+=dt*.015;particles.position.y=Math.sin(performance.now*.0002)*.15;
+ for(const npc of npcs){const d=npc.position.distanceTo(player.position);if(d<9){const away=npc.position.clone().sub(player.position).setY(0).normalize();npc.position.addScaledVector(away,dt*(d<4?5:2));npc.rotation.y=Math.atan2(away.x,away.z)}else npc.position.x=npc.userData.baseX+Math.sin(performance.now*.00025+npc.userData.phase)*1.2}
+ if(moving){if(!chaseActive&&player.position.x< -18&&player.position.z<-25){chaseActive=true;chaseTime=15;toast('POLICE! Those sirens are for your hooves.')}if(chaseActive){chaseTime-=dt;for(const cop of police){const d=cop.position.distanceTo(player.position);if(d<38){const dir=player.position.clone().sub(cop.position).setY(0).normalize();cop.position.addScaledVector(dir,dt*5.5);cop.rotation.y=Math.atan2(dir.x,dir.z)}if(d<3.2){state.health=Math.max(0,state.health-dt*12);toast('The constabulary is unimpressed.')}}if(chaseTime<=0){chaseActive=false;toast('The police gave up. Very professional.')}}}
+ funnyEventTimer-=dt;if(moving&&funnyEventTimer<=0){funnyEventTimer=22+Math.random()*20;const events=['A runaway wheelbarrow has opinions.','Someone just challenged you to a staring contest.','A chicken crossed the road and looked suspicious.','Town rumor: the pig is “getting strategy.”'];toast(events[Math.floor(Math.random()*events.length)]);sound(260+Math.random()*180,.12,'sine','.018')}
+ let loc='WILLOW CREEK';if(player.position.z<-65)loc='WEST FARM ROAD';else if(player.position.z<-45)loc='MARKET CROSSING';else if(player.position.z<-20)loc='PIG PARADE';else if(player.position.x>35)loc='EAST YARDS';else if(player.position.x<-35)loc='POLICE DISTRICT';$('#locationName').textContent=loc;
  interactTarget='';let near=false;if(pig&&player.position.distanceTo(pig.position)<7)near=true;if(nearest(food,player.position,2.2)||nearest(crates,player.position,2.5))near=true;if(player.position.distanceTo(new THREE.Vector3(15,0,-58))<5||player.position.distanceTo(new THREE.Vector3(17,0,-66))<4||player.position.z<-72&&Math.abs(player.position.x)<7)near=true;$('#interaction').classList.toggle('visible',near);if(near)$('#interactionText').textContent='USE / E';
  renderer.render(scene,camera)}
 animate();

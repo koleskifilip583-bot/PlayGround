@@ -1,0 +1,29 @@
+{
+  "uid": "2922028216814af78d7ca619ea0a4ae3",
+  "name": "Pig",
+  "author": "landout",
+  "authorUrl": "https://sketchfab.com/landout",
+  "license": "CC Attribution",
+  "licenseUrl": null,
+  "modelUrl": "https://sketchfab.com/3d-models/none-2922028216814af78d7ca619ea0a4ae3",
+  "thumbnailUrl": "https://media.sketchfab.com/models/2922028216814af78d7ca619ea0a4ae3/thumbnails/ed490d538a6046bfb9da30205a8ecb29/81c393d438f449488911c6f723c4e034.jpeg",
+  "glbBytes": 12076688,
+  "faceCount": 35113,
+  "vertexCount": 19178,
+  "textureCount": 3,
+  "textureMaxResolution": 2048,
+  "animationCount": 1,
+  "animations": [
+    {
+      "uid": "089e426dcb844b42822a2e135a55c3a0",
+      "name": "Armature|nastvany",
+      "url": "https://media.sketchfab.com/models/2922028216814af78d7ca619ea0a4ae3/e09fee171df34b01a2e31858379e147e/animations/089e426dcb844b42822a2e135a55c3a0.bin.gz",
+      "size": 38908,
+      "duration": 2.208,
+      "isLoop": false,
+      "isEnabled": true,
+      "createdAt": "2023-11-11T16:31:58.620909",
+      "updatedAt": "2023-11-11T16:31:58.620920"
+    }
+  ]
+}

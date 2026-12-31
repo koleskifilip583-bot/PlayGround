@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#18241e" />
+  <title>Giant Pig Town — The Long Way Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="game">
+    <div id="viewport" aria-label="3D game world"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">GT</span><div><strong>GIANT PIG TOWN</strong><small>THE LONG WAY HOME</small></div></div>
+      <div class="top-actions"><span class="location"><i></i><span id="locationName">WILLOW CREEK</span></span><button id="soundToggle" class="icon-btn" aria-label="Toggle sound">♫</button><button id="helpToggle" class="icon-btn" aria-label="Controls">?</button></div>
+    </header>
+    <section class="mission-card glass">
+      <div class="mission-top"><span class="eyebrow">TODAY'S TROUBLE</span><span class="day-chip">DAY 04 · 17:42</span></div>
+      <h1>That pig's in the way.</h1>
+      <p>Get past the giant. There's a farmhouse just down the road.</p>
+      <div class="objective"><span class="objective-icon">◎</span><span id="objectiveText">Give the giant pig 40 food <b>0 / 40</b></span><span id="objectiveState" class="objective-state">IN PROGRESS</span></div>
+      <div class="progress-track"><span id="foodProgress"></span></div>
+    </section>
+    <section class="status-card glass"><div class="status-heading"><span>FIELD NOTES</span><span class="live-dot"></span></div><div class="stat-row"><span>HEALTH</span><div class="health-track"><i id="healthBar"></i></div><b id="healthText">100</b></div><div class="stat-row"><span>PIG VITALITY</span><div class="health-track pig-track"><i id="pigBar"></i></div><b id="pigText">100</b></div><div class="inventory"><span>PACK</span><span>🥕 <b id="foodCount">0</b></span><span>🪵 <b id="woodCount">0</b></span><span>🪙 <b id="coinCount">3</b></span></div><div id="questList" class="quest-list"><div><i></i>Get past the pig</div><div><i></i>Find the farmhouse</div></div></section>
+    <aside id="toast" class="toast glass"><span class="toast-icon">✦</span><span id="toastText">A long walk, a short temper. Good luck.</span></aside>
+    <div id="interaction" class="interaction glass"><kbd>E</kbd><span id="interactionText">USE</span></div>
+    <div class="controls-hint"><span>W A S D</span> MOVE <b>·</b> MOUSE DRAG LOOK <b>·</b> <span>SPACE</span> ACTION</div>
+    <div id="touchControls" class="touch-controls">
+      <div id="joystick" class="joystick"><div class="joy-ring"><div id="joyKnob" class="joy-knob"></div></div></div>
+      <div class="touch-actions"><button id="useBtn" class="action-btn use-btn">USE</button><button id="hitBtn" class="action-btn hit-btn">HIT</button><button id="feedBtn" class="action-btn feed-btn">FEED</button></div>
+      <div class="look-hint">DRAG TO LOOK</div>
+    </div>
+    <div id="helpPanel" class="help-panel glass"><button id="closeHelp" class="close-help">×</button><span class="eyebrow">HOW TO GET THROUGH TOWN</span><h2>It's not personal. Probably.</h2><p>The pig's blocking the road. Feed it <b>40 food</b> or fight back. Find food around town; <b>Use</b> it near the pig.</p><p>Punch trees to collect <b>2 wood</b>, pay the guards, then clear the cave and take what's in the chest. Don't forget the farmhouse door.</p><div class="help-controls"><span><kbd>W A S D</kbd> move</span><span><kbd>DRAG</kbd> look</span><span><kbd>E</kbd> use</span><span><kbd>SPACE</kbd> punch</span></div><button id="resumeBtn" class="resume-btn">BACK TO IT</button></div>
+    <div id="startScreen" class="start-screen"><div class="start-copy"><span class="eyebrow">A LITTLE ADVENTURE IN</span><h1>Giant Pig<br><em>Town.</em></h1><p>One very large pig. A questionable plan.<br>And a farmhouse waiting at the end of the road.</p><button id="startBtn" class="start-btn">STEP INTO TOWN <span>↗</span></button><div class="start-foot">BEST PLAYED WITH SOUND · LANDSCAPE RECOMMENDED</div></div><div class="start-caption"><span>01 — WILLOW CREEK</span><span>AN OPEN ROAD ADVENTURE</span></div></div>
+    <div id="ending" class="ending"><span class="eyebrow">WILLOW CREEK, AT LAST</span><h2>You made it home.</h2><p id="endingText">The road's clear, the farmhouse door is open, and the evening is yours.</p><button id="restartBtn" class="resume-btn">TAKE THE LONG WAY AGAIN</button></div>
+    <div id="loading" class="loading"><span class="loader"></span><span>WAKING UP WILLOW CREEK…</span></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
